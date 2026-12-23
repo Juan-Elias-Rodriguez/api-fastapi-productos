@@ -147,10 +147,18 @@ Las pruebas son de integración: usan `TestClient`, la sesión inyectada se reem
 
 ## 6. Verificaciones realizadas
 
-- Suite de pytest: 17 tests en verde (salida pegada arriba).
-- API levantada contra un PostgreSQL 16 real: registro, login, 401 sin token, creación de producto, búsqueda y consulta directa de las filas en la base (la contraseña se guarda como hash bcrypt, nunca en texto plano).
-- `docker compose config` valida el `docker-compose.yml` con el `.env` de ejemplo.
-- Nota de transparencia: el entorno donde se preparó el proyecto no tenía un daemon de Docker disponible, por lo que el `docker compose up --build` completo no se ejecutó allí; se verificó la API contra PostgreSQL y la validez del archivo de Compose.
+- **pytest:** 17 tests en verde (salida pegada en la sección 5).
+- **Docker Compose (Windows, Docker Desktop 29.10, WSL 2):** `docker compose up --build -d` con el `.env` generado a partir de `.env.example`. La API y PostgreSQL arrancaron sin errores y el estado real fue:
+
+```
+NAME                                 IMAGE                              SERVICE   STATUS
+api-fastapi-productos-prueba-api-1   api-fastapi-productos-prueba-api   api       Up
+api-fastapi-productos-prueba-db-1    postgres:15                        db        Up (healthy)
+```
+
+- Sobre los contenedores levantados se comprobó: `GET /health` → `{"status":"ok"}`, `GET /docs` → 200, `GET /api/v1/users/me` sin token → 401 `{"detail":"Not authenticated"}`, registro, login (token `bearer`), `GET /users/me` con token → 200, creación de un producto con token y listado público.
+- **Persistencia:** se ejecutó `docker compose down` (sin borrar el volumen) y `docker compose up -d`; tras el reinicio el producto creado seguía en la base (`{"results":[{"name":"Teclado","price":25.5,"category":"Perifericos","id":1}],"total":1}`).
+- Además, la API se probó contra un PostgreSQL 16 local y se consultaron las filas directamente en la base: la contraseña se guarda como hash bcrypt, nunca en texto plano.
 
 ## 7. Calidad de código
 
